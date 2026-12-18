@@ -14,7 +14,7 @@ for(const f of (process.env.FACTIONS||'mars,crystal,tide,grove').split(',')){
  await p.locator('.hit-silo').tap();await p.locator('.primary').tap();await p.waitForTimeout(300);await p.locator('.sheetx').tap().catch(()=>{});
  g=await st();const silo=g.silo||0;
  await nav('מפה');await p.getByRole('button',{name:'סיום יום',exact:true}).tap();await p.getByRole('button',{name:'אישור',exact:true}).tap();await p.waitForTimeout(700);
- const g2=await st();console.log('dialog:',(await p.locator('dialog[open]').innerText().catch(()=>'none')).replace(/\s+/g,' ').slice(0,200));await nav('עיר');
+ const g2=await st();console.log('dialog:',(await p.locator('dialog[open]').count()?await p.locator('dialog[open]').innerText():'none').replace(/\s+/g,' ').slice(0,200));await nav('עיר');
  await p.locator('.hit-barracks').tap();console.log('barracks sheet:',(await p.locator('.sheetbox').innerText()).replace(/\s+/g,' ').slice(0,200),await p.locator('.primary').isDisabled());await p.locator('.primary').tap({timeout:3000}).catch(()=>{});await p.waitForTimeout(300);await p.locator('.sheetx').tap().catch(()=>{});
  assert((await st()).buildings.barracks>=1,'barracks built next day');
  for(const n of ['עיר','מפקד','צבא','כלכלה'])await nav(n),await p.waitForTimeout(250);
