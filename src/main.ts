@@ -433,17 +433,50 @@ function campaignCity(main:HTMLElement){
  if(!atHome){const away=el('div',undefined,'reason');away.append(el('span','🏰 '+active(town).name+' מחוץ לבירה. גיוס ובנייה רק כשהגיבור בעיר. '));const other=town.heroes.find(h=>h.pos===0&&h.id!==town.activeHero);if(other)away.append(button('להפעיל את '+other.name,()=>action({kind:'selectHero',hero:other.id})));else away.append(button('למפה',()=>navigate('map')));inner.append(away);}
  const panorama=el('div',undefined,'panorama faction-'+town.faction),image=img('city-'+town.faction);image.alt='תוכנית העיר '+names.center;panorama.append(image);
  for(const key of ['center',...Object.keys(buildings),'silo']){const hit=button('',()=>{sheet={t:'bld',k:key};sheetQty=1;render();},'cityhit '+(key==='center'?'palace':'hit-'+key));const nm=key==='silo'?SILO_NAME:names[key],lvl=key==='center'?town.level:key==='silo'?(town.silo||0):town.buildings[key];hit.ariaLabel='פרטי '+nm;hit.append(el('span',lvl?String(lvl):'+','lvbadge'+(lvl?'':' new')));panorama.append(hit);}
- inner.append(panorama,el('h3','צבא '+active(town).name),slotsRow(town.army.filter(u=>u.hp>0)));for(const oh of town.heroes.filter(x=>x.id!==town.activeHero&&x.pos===active(town).pos)){inner.append(el('h3','בעיר: '+oh.name),slotsRow(oh.army.filter(u=>u.hp>0)));}inner.append(el('h3','גיוס'));
+ inner.append(panorama,el('h3','צבא '+active(town).name),slotsRow(town.army.filter(u=>u.hp>0),true));for(const oh of town.heroes.filter(x=>x.id!==town.activeHero&&x.pos===active(town).pos)){inner.append(el('h3','בעיר: '+oh.name),slotsRow(oh.army.filter(u=>u.hp>0)));}inner.append(el('h3','גיוס'));
  const strip=el('div',undefined,'ustrip');rosters[town.faction].forEach((_d,k)=>strip.append(unitTile(k,()=>{sheet={t:'unit',k};sheetQty=1;render();})));inner.append(strip);
  main.append(p);drawSheet();
 }
 function unlockedUnit(k:number){const t=g(),d=rosters[t.faction][k];return d.building==='center'||(t.buildings[d.building]||0)>=d.tier;}
 function unitTile(k:number,onTap:()=>void){const t=g(),d=rosters[t.faction][k],ok=unlockedUnit(k),b=el('button',undefined,'utile'+(ok?'':' locked'));b.type='button';b.onclick=onTap;b.ariaLabel=d.name;
- b.append(img(art(t.faction,k)),el('span',ok?String(t.recruitmentStock?.[k]||0):'🔒','badge'),el('small',d.name));const c=chips(d);c.classList.add('mini');b.append(c);return b;}
-function slotsRow(army:any[]){const row=el('div',undefined,'slots');for(let i=0;i<6;i++){const u=army[i];if(!u){row.append(el('div','+','slot empty'));continue;}const b=el('button',undefined,'slot');b.type='button';b.ariaLabel=u.name;b.onclick=()=>{sheet={t:'army',k:u.id};render();};b.append(img(art(u.faction||g().faction,u.kind)));const bar=el('span',undefined,'hpbar'),fill=el('i');fill.style.width=Math.max(4,Math.round(100*u.hp/u.max))+'%';bar.append(fill);b.append(bar);row.append(b);}return row;}
+ b.append(img(art(t.faction,k)),el('span',ok?String(t.recruitmentStock?.[k]||0):'🔒','badge'),el('small',d.name));const c=chips(d);c.classList.add('mini');b.append(c);b.dataset.recruitKind=String(k);return b;}
+function slotsRow(army:Game['army'],isActiveCity=false){const row=el('div',undefined,'slots');if(isActiveCity)row.dataset.activeCityArmy='true';for(let i=0;i<6;i++){const u=army[i];if(!u){row.append(el('div','+','slot empty'));continue;}const b=el('button',undefined,'slot');b.type='button';b.ariaLabel=u.name;if(isActiveCity)b.dataset.unitId=u.id;b.onclick=()=>{sheet={t:'army',k:u.id};render();};b.append(img(art(u.faction||g().faction,u.kind)));const bar=el('span',undefined,'hpbar'),fill=el('i');fill.style.width=Math.max(4,Math.round(100*u.hp/u.max))+'%';bar.append(fill);b.append(bar);row.append(b);}return row;}
 function chips(c:any,have?:any){const w=el('span',undefined,'chips');for(const k of ['gold','ore','crystal']){const v=c[k]||0;if(!v)continue;const s=el('span',ICO[k]+' '+v,'chip num');if(have&&have[k]<v)s.classList.add('short');w.append(s);}return w;}
-function recruitMany(kind:number,n:number){if(walking)return;let cur=g(),done=0,err='';for(let i=0;i<n;i++){try{cur=apply(cur,{kind:'recruit',unitKind:kind});done++;}catch(e){err=String(e).replace('Error: ','');break;}}
- if(done){persist(cur);message=cur.log[0];sheet=null;sheetQty=1;render();say('גויסו '+done+' · '+rosters[cur.faction][kind].name+(err?' · '+err:''));}else say(err||'לא גויס');}
+function pulseRecruitment(newIds: Set<string>, kind: number, stockChanged: boolean, scrollTop: number) {
+ const page=app.querySelector<HTMLElement>('main > .page');
+ if(!page)return;
+ page.scrollTop=scrollTop;
+ const slots=Array.from(page.querySelectorAll<HTMLElement>('[data-active-city-army] [data-unit-id]')).filter(slot=>newIds.has(slot.dataset.unitId!));
+ const badge=stockChanged?page.querySelector<HTMLElement>(`[data-recruit-kind="${kind}"] .badge`):null;
+ const targets=badge?[...slots,badge]:slots;
+ if(!targets.length)return;
+ // If the sheet was opened after scrolling, keep both targets in view when possible.
+ const view=page.getBoundingClientRect(),rects=[...slots,...(badge?[badge.closest<HTMLElement>('.utile')||badge]:[])].map(target=>target.getBoundingClientRect());
+ const top=Math.min(...rects.map(r=>r.top)),bottom=Math.max(...rects.map(r=>r.bottom));
+ if(bottom-top<=page.clientHeight-24){
+   if(top<view.top+12)page.scrollTop+=top-view.top-12;
+   else if(bottom>view.bottom-12)page.scrollTop+=bottom-view.bottom+12;
+ }else if(slots.length){slots[0].scrollIntoView({block:'center',behavior:'instant'});}
+ for(const target of targets){
+  target.classList.add('recruit-feedback');
+  window.setTimeout(()=>target.classList.remove('recruit-feedback'),1600);
+ }
+}
+function recruitMany(kind:number,n:number){
+ if(walking)return;
+ const before=g(),oldIds=new Set(before.army.map(u=>u.id));
+ const scrollTop=app.querySelector('main > .page')?.scrollTop||0;
+ let cur=before,done=0,err='';
+ for(let i=0;i<n;i++){
+  try{cur=apply(cur,{kind:'recruit',unitKind:kind});done++;}
+  catch(e){err=String(e).replace('Error: ','');break;}
+ }
+ if(!done){say(err||'לא גויס');return;}
+ persist(cur);message=cur.log[0];sheet=null;sheetQty=1;render();
+ say('גויסו '+done+' · '+rosters[cur.faction][kind].name+(err?' · '+err:''));
+ const newIds=new Set(cur.army.filter(u=>!oldIds.has(u.id)).map(u=>u.id));
+ pulseRecruitment(newIds,kind,before.recruitmentStock?.[kind]!==cur.recruitmentStock?.[kind],scrollTop);
+}
 function drawSheet(){if(!sheet||!current)return;const town=g(),names=townNames[town.faction],atHome=town.pos===0,d=el('dialog',undefined,'sheet'),box=el('div',undefined,'sheetbox');
  const x=button('✕',()=>closeSheet(),'sheetx');x.ariaLabel='סגירה';box.append(x);
  if(sheet.t==='army'){const u=town.army.find(u=>u.id===sheet!.k)||town.heroes.flatMap(h=>h.army).find(u=>u.id===sheet!.k);if(u){const c=unitCard(u);c.classList.add('flat');box.append(c);if(town.army.some(x=>x.id===u.id)){const hh=active(town);for(const other of town.heroes.filter(x=>x.id!==hh.id&&x.pos===hh.pos)){const tb=button('⇄ '+other.name,()=>{sheet=null;action({kind:'transfer',hero:other.id,unit:u.id});},'primary');box.append(tb);}}}else sheet=null;}

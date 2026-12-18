@@ -54,3 +54,18 @@ dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;max-height:90vh;paddi
 .hint{font-size:12px;opacity:.75;margin:4px 0}.utile.locked{opacity:.6;min-height:0}.utile.locked small{font-size:11px}
 .chip.mv{position:relative;overflow:hidden}.chip.mv .mvbar{position:absolute;left:0;bottom:0;height:3px;background:#e8bb73;display:block}.mapchips{display:flex;gap:6px;flex-wrap:wrap}
 .ic-move{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><path d='M2 9l4-7 3 1-1 5 6 2v3H3z' fill='%23d9c9a0' stroke='%238a6414' stroke-width='1'/></svg>")}.ic-day{background-image:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><circle cx='8' cy='8' r='4' fill='%23f2c94c'/><path d='M8 0v3M8 13v3M0 8h3M13 8h3M2.500 2.500l2 2M11.500 11.500l2 2M13.500 2.500l-2 2M4.500 11.500l-2 2' stroke='%23f2c94c' stroke-width='1.500'/></svg>")}
+
+/* Recruitment confirmation. The actual game state and the new number are drawn immediately. */
+@keyframes recruit-slot-cue {
+  0%, 64% { outline-color:#a1efc2; box-shadow:0 0 0 3px #a1efc235; }
+  100% { outline-color:transparent; box-shadow:0 0 0 3px transparent; }
+}
+@keyframes recruit-stock-cue {
+  0%, 64% { background:#a1efc2; box-shadow:0 0 0 2px #a1efc2; }
+  100% { background:#e8bb73; box-shadow:0 0 0 2px transparent; }
+}
+.slots .slot.recruit-feedback { outline:2px solid #a1efc2; outline-offset:1px; animation:recruit-slot-cue 1550ms ease-out forwards; }
+.utile .badge.recruit-feedback { background:#a1efc2; box-shadow:0 0 0 2px #a1efc2; animation:recruit-stock-cue 1550ms ease-out forwards; }
+@media(prefers-reduced-motion:reduce) {
+  .slots .slot.recruit-feedback,.utile .badge.recruit-feedback { animation:none; }
+}
