@@ -69,3 +69,84 @@ dialog.sheet{margin:auto auto 0;width:100%;max-width:560px;max-height:90vh;paddi
 @media(prefers-reduced-motion:reduce) {
   .slots .slot.recruit-feedback,.utile .badge.recruit-feedback { animation:none; }
 }
+
+/* Campaign interface: faction-coloured trim around original maps and illustrations. */
+.solo-skin{--metal:#d4b578;--leather:#2d2620;--ink:#111b1d;--accent:#d08d62;--accent-deep:#533229;--trim:#5f5137;color:#f0e5c9;background:var(--ink)}
+.solo-skin[data-kingdom=crystal]{--accent:#b4a8f5;--accent-deep:#393158}
+.solo-skin[data-kingdom=grove]{--accent:#accd8b;--accent-deep:#324831}
+.solo-skin[data-kingdom=tide]{--accent:#80cbd3;--accent-deep:#244c53}
+.kingdom-glyph{display:inline-block;width:1.2em;height:1.2em;vertical-align:middle;flex:none;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+.solo-skin>header,.solo-skin>footer>nav,.solo-skin .battle-view .context{background:linear-gradient(180deg,#2c2e27,#171e1e 85%);border-color:var(--trim);box-shadow:inset 0 1px #f6ddb51c}
+.solo-skin>.resources{background:#111a1a;color:#e6d6af;border-bottom:1px solid #4a4536}
+.solo-skin>header>.kingdom-brand{display:flex;align-items:center;gap:8px;min-width:0}
+.kingdom-brand>.kingdom-glyph{color:var(--accent);width:26px;height:32px;filter:drop-shadow(0 2px 1px #0008)}
+.solo-skin>header h1{color:#fff0cd;line-height:1.1}
+.solo-skin button{border-color:#88724c;background:linear-gradient(#37372b,#222825);box-shadow:inset 0 1px #fff1cf17,0 1px 2px #0005}
+.solo-skin button:hover:not(:disabled){border-color:var(--metal)}
+.solo-skin button.active,.solo-skin button.primary{color:#f7efd9;background:linear-gradient(180deg,var(--accent-deep),#202820);border-color:var(--accent);box-shadow:inset 0 1px #fff1cf26}
+.solo-skin .end-day{display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.solo-skin .end-day.exhausted:not(:disabled){color:#20180d;background:linear-gradient(#e9c68b,#b68143);border-color:#ffe1ad;font-weight:700}
+.solo-skin>footer>nav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;overflow:visible;padding:4px max(5px,env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) max(5px,env(safe-area-inset-left))}
+.solo-skin>footer>nav button{min-width:0;min-height:42px;padding:3px;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:2px;font-size:12px;line-height:1.1}
+.solo-skin>footer>nav .kingdom-glyph{color:#e1c999;width:17px;height:17px}
+.solo-skin>footer>nav .active .kingdom-glyph{color:var(--accent)}
+.solo-skin .page{background:radial-gradient(ellipse at 55% -5%,var(--accent-deep),#1c2525 52%,#111b1d 100%)}
+.solo-skin .bar{border-bottom:1px solid #8c76514d;padding-block-end:9px}
+.solo-skin .campaign-banner{position:relative;isolation:isolate;border:1px solid var(--metal);border-radius:6px;margin-bottom:16px;overflow:hidden;box-shadow:0 10px 30px #0008;background:#101818}
+.campaign-banner .heroart{display:block;border-radius:0;height:clamp(205px,37dvh,340px);object-position:center 38%}
+.campaign-banner::after{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(0deg,#0e1719 0%,#0e1719aa 27%,transparent 72%)}
+.campaign-banner-copy{position:absolute;inset:auto clamp(16px,4vw,44px) 17px auto;z-index:1;display:grid;gap:4px;color:#f5e6c2;text-shadow:0 2px 8px #000}
+.campaign-banner-copy strong{font-size:clamp(27px,5vw,55px);line-height:1.04;color:#fff1cb}
+.campaign-banner-copy small{color:#ebcb8c;font-weight:700}
+.campaign-banner-copy span{font-size:clamp(12px,2vw,16px)}
+.solo-skin.map-mode .world .context{background:linear-gradient(#1d281eee,#111a1aef);border-color:#9b805d;box-shadow:0 5px 15px #0009;max-height:126px;bottom:52px;max-width:min(calc(100% - 20px),480px)}
+.field-command{display:flex;align-items:center;gap:7px}
+.field-command>img{width:34px;height:41px;object-fit:cover;object-position:center 25%;border:1px solid var(--accent);border-radius:4px}
+.field-command-info{display:grid;gap:2px}
+.field-command-info>strong{font-size:13px;color:#f9e8bf}
+.solo-skin .chip{background:#182824;border-color:#5d6151}
+.solo-skin .chip.short{border-color:#bb6752}
+.solo-skin .minimap{border-color:#cfad74;box-shadow:0 0 0 2px #17201d,0 4px 15px #000b}
+.solo-skin .battle-unit{display:flex;align-items:center;gap:6px}
+.battle-unit img{width:25px;height:28px;object-fit:cover;border:1px solid #a28c58;border-radius:3px}
+.solo-skin .battle-unit.active img{border-color:var(--accent)}
+.town-board{display:grid;gap:12px;align-items:start}
+.town-board .town-district,.town-board .town-quarters{min-width:0;padding:7px;border:1px solid var(--trim);border-radius:6px;background:#131c1bea}
+.town-board .panorama{width:min(100%,360px);height:auto;aspect-ratio:3/4;margin:0 auto;overflow:hidden;border:1px solid var(--metal);border-radius:4px;background:#0e171a}
+.town-board .panorama>img{width:100%;height:100%;max-height:none;object-fit:cover}
+.solo-skin .town-board .cityhit{background:transparent;border:0;box-shadow:none}
+.solo-skin .town-board .cityhit:focus-visible{background:#ead69833}
+.town-board .cityhit .lvbadge{z-index:2;border-color:#ead3a1;color:#fff4d8;box-shadow:0 2px 7px #000;line-height:1}
+.town-board .cityhit .town-hit-label{position:absolute;inset-inline:0;bottom:28px;width:max-content;max-width:100%;overflow:hidden;text-overflow:ellipsis;margin-inline:auto;border-radius:4px;opacity:0;pointer-events:none}
+.town-board .cityhit:hover .town-hit-label,.town-board .cityhit:focus-visible .town-hit-label{opacity:1}
+.town-board .town-legend{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:5px 2px 0;color:#e5d1a6;font-size:12px}
+.town-board .town-jump{padding:4px 8px;min-height:38px}
+.town-quarters>h3{margin-block:8px 6px;border-bottom:1px solid #8c78504d;padding-block-end:5px}
+.town-quarters .slot{border-color:#a58b5e;border-radius:5px;background:#102323;padding:0}
+.town-quarters .utile{border-radius:5px;min-width:0}
+.town-quarters .utile .badge{border:1px solid #fee0a3;background:#d7b47c}
+.solo-skin dialog.sheet{background:radial-gradient(ellipse at top,var(--accent-deep),#172324 62%);border-color:var(--metal);box-shadow:0 0 0 3px #181b14,0 8px 60px #000b}
+.solo-skin dialog.sheet .sheettitle{color:#fff0c8}
+@media(min-width:760px){
+ .solo-skin>footer>nav button{flex-direction:row;gap:7px;min-height:40px}
+ .town-board{grid-template-columns:minmax(270px,0.92fr) minmax(355px,1.08fr);gap:16px}
+ .town-board .town-district,.town-board .town-quarters{padding:11px}
+ .town-board .town-legend{justify-content:center}
+ .town-board .town-jump{display:none}
+ .town-quarters .utile img{height:clamp(76px,12vh,125px)}
+}
+@media(max-width:360px){.kingdom-brand>.kingdom-glyph{display:none}.solo-skin>header{gap:5px}.solo-skin>footer>nav button{font-size:11px}.town-board .town-legend{font-size:11px}}
+.solo-skin .cityscreen .cityhit{background:transparent;border:0;box-shadow:none}
+.solo-skin .cityscreen .cityhit:hover,.solo-skin .cityscreen .cityhit:focus-visible{background:#f3d98d33}
+
+.town-quarters .utile .badge .kingdom-glyph{width:11px;height:11px;vertical-align:-1px}
+@media(max-height:520px) and (orientation:landscape){
+ .solo-skin.battle-mode>header{min-height:38px;padding-block:3px}
+ .battle-mode .kingdom-brand p,.battle-mode>.resources>span:last-child{display:none}
+ .battle-mode>header button{min-height:30px;padding-block:4px}
+ .battle-mode>.resources{padding-block:3px}
+ .battle-mode .battle-view .context{max-height:110px;padding:4px 8px;gap:4px}
+ .battle-mode .battle-view .context button{min-height:34px;padding:4px 8px}
+ .battle-mode .notice{min-height:24px;padding:4px 8px}
+ .solo-skin.battle-mode>footer>nav button{min-height:32px}
+}

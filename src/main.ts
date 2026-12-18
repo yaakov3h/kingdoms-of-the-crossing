@@ -25,6 +25,8 @@ const N=(x:any)=>'\u2066'+x+'\u2069';
 const ARTSET:Record<string,Record<string,string>>={mars:{center:'citadel',barracks:'site-mars',workshop:'factory',observatory:'gravity',sanctuary:'sanctuary'},crystal:{center:'site-crystal-city',barracks:'hatchery',workshop:'factory',observatory:'site-beacon',sanctuary:'sanctuary'},grove:{center:'site-grove',barracks:'site-grove',workshop:'ruin',observatory:'site-beacon',sanctuary:'sanctuary'},tide:{center:'base',barracks:'site-camp',workshop:'factory',observatory:'gravity',sanctuary:'sanctuary'}};
 const artFor=(f:string,k:string)=>ARTSET[f]?.[k]||'base';
 const SILO_NAME='מחסן המשאבים';
+const fieldPortraits=new Map<string,HTMLImageElement>();
+function fieldPortrait(factionId:string){let portrait=fieldPortraits.get(factionId);if(!portrait){portrait=img('hero-'+factionId);fieldPortraits.set(factionId,portrait);}return portrait;}
 const ICO:any={gold:'🪙',ore:'⛏️',crystal:'💎'};
 function closeSheet(){sheet=null;sheetQty=1;render();}
 let selectedCell: number | null = null;
@@ -41,6 +43,18 @@ const el = <K extends keyof HTMLElementTagNameMap>(tag: K, text?: string, cls?: 
     fillText(e,text); if (cls)
     e.className = cls; return e; };
 const button = (text: string, fn: () => void, cls = '') => { const b = el('button', text, cls); b.type = 'button'; b.onclick = fn; return b; };
+const glyphPaths:Record<string,string>={
+ map:'M3 5l6-2 6 2 6-2v16l-6 2-6-2-6 2zM9 3v16m6-14v16',
+ city:'M3 21V6h4v4h3V4h4v6h3V6h4v15zM10 21v-5h4v5',
+ heroes:'M8 8a4 4 0 1 0 8 0 4 4 0 0 0-8 0zM4 21a8 8 0 0 1 16 0',
+ army:'M5 3l14 14m-2-5-5 5m8 2 1 2M19 3 5 17m2-5 5 5m-8 2-1 2',
+ economy:'M4 9h16v11H4zM4 13h16M9 9V6h6v3m-3 4v3',
+ battle:'M4 4l16 16M4 4v5m0-5h5m11 0L4 20M20 4v5m0-5h-5',
+ crest:'M12 2l8 4v7c0 4-4 7-8 9-4-2-8-5-8-9V6zM12 6l4 5-4 7-4-7z',
+ dawn:'M2 18h20m-16-2a6 6 0 0 1 12 0M12 3v3M4 7l2 2m14-2-2 2',
+ lock:'M7 10V7a5 5 0 0 1 10 0v3M5 10h14v11H5zM12 14v3',
+};
+function glyph(name:string){const ns='http://www.w3.org/2000/svg',svg=document.createElementNS(ns,'svg');svg.setAttribute('viewBox','0 0 24 24');svg.setAttribute('aria-hidden','true');svg.setAttribute('class','kingdom-glyph');const path=document.createElementNS(ns,'path');path.setAttribute('d',glyphPaths[name]);svg.append(path);return svg;}
 const paragraph = (s: string) => el('p', s);
 const g = () => current!.game;
 function say(s: string) { message = s;if(app.classList.contains('map-mode')){document.querySelector('.map-toast')?.remove();const toast=el('div',s,'map-toast');toast.role='alert';app.append(toast);clearTimeout(toastTimer);toastTimer=setTimeout(()=>toast.remove(),4500);} const n = document.querySelector('.notice'); if (n)
@@ -92,12 +106,14 @@ function render() {
     game?.destroy(true);
     game = null;
     scene = null;
-    app.replaceChildren();app.classList.toggle('map-mode',!!current&&screen==='map'&&!g().battle);
-    const header = el('header'), brand = el('div');
-    brand.append(el('h1', 'ממלכות המעבר'), el('p', screen === 'paired' ? 'פיתוח עצמאי · חדר זוגי מקומי' : 'אסטרטגיה ומסעות · גרסת סולו בבנייה'));
-    header.append(brand);
-    if (current && screen !== 'paired')
-        header.append(button('תפריט', () => navigate('home')), Object.assign(button('סיום יום', () => modal('לסיים יום ולאפשר לממלכות המחשב לפעול?', () => action({ kind: 'endDay' }))), { disabled: !!g().battle }));
+    app.replaceChildren();app.dataset.screen=screen;app.dataset.kingdom=current?.game.faction||'mars';app.classList.toggle('solo-skin',screen!=='paired');app.classList.toggle('map-mode',!!current&&screen==='map'&&!g().battle);app.classList.toggle('battle-mode',!!current&&screen==='map'&&!!g().battle);
+    const header = el('header'), brand = el('div',undefined,'kingdom-brand'), words=el('div');
+    words.append(el('h1', 'ממלכות המעבר'), el('p', screen === 'paired' ? 'פיתוח עצמאי · חדר זוגי מקומי' : 'מערכות סולו'));
+    if(screen!=='paired')brand.append(glyph('crest'));brand.append(words);header.append(brand);
+    if (current && screen !== 'paired') {
+        const end=Object.assign(button('סיום יום', () => modal('לסיים יום ולאפשר לממלכות המחשב לפעול?', () => action({ kind: 'endDay' })),active(g()).ap===0?'end-day exhausted':'end-day'), { disabled: !!g().battle });
+        end.prepend(glyph('dawn'));header.append(button('תפריט', () => navigate('home')),end);
+    }
     const resources = el('div', undefined, 'resources');
     if (current && screen !== 'paired') {
         const e = economy(g()).total;
@@ -115,6 +131,7 @@ function render() {
         nav.ariaLabel = 'מסכי המשחק';
         for (const [s, t] of [['map', g().battle ? 'קרב' : 'מפה'], ['city', 'עיר'], ['heroes', 'מפקד'], ['army', 'צבא'], ['economy', 'כלכלה']]) {
             const b = button(t, () => navigate(s), screen === s ? 'active' : '');
+            b.prepend(glyph(s==='map'&&g().battle?'battle':s)); if(screen===s)b.setAttribute('aria-current','page');
             b.disabled = !!g().battle && s !== 'map';
             nav.append(b);
         }
@@ -161,7 +178,7 @@ function render() {
         return;
     }
 }
-function home(main: HTMLElement) { const { p, inner } = page('המערכות שלכם'); const image = img('city-' + (current?.game.faction || 'mars')); image.className = 'heroart'; inner.append(image); const label = el('label', 'פרופיל מקומי '), input = el('input'); input.value = profile; input.maxLength = 60; input.ariaLabel = 'שם פרופיל מקומי'; input.onchange = () => { profile = input.value.trim() || 'שחקן 1'; render(); }; label.append(input); inner.append(label, paragraph('הפרופיל מפריד שמירות בדפדפן, אינו חשבון מאובטח. לשמירה במחשב אחר השתמשו ביצוא ויבוא.')); const row = el('div', undefined, 'homeactions'); row.append(button('מערכה חדשה', () => { screen = 'setup'; render(); }), button('יבוא שמירה', () => { const f = el('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { try {
+function home(main: HTMLElement) { const { p, inner } = page('המערכות שלכם'); const image = img('city-' + (current?.game.faction || 'mars')), banner=el('div',undefined,'campaign-banner'), intro=el('div',undefined,'campaign-banner-copy'); image.className = 'heroart';intro.append(el('small','מערכת אסטרטגיה'),el('strong','ממלכות המעבר'),el('span','ארבע ממלכות. עולם חדש בכל מערכה.'));banner.append(image,intro);inner.prepend(banner); const label = el('label', 'פרופיל מקומי '), input = el('input'); input.value = profile; input.maxLength = 60; input.ariaLabel = 'שם פרופיל מקומי'; input.onchange = () => { profile = input.value.trim() || 'שחקן 1'; render(); }; label.append(input); inner.append(label, paragraph('הפרופיל מפריד שמירות בדפדפן, אינו חשבון מאובטח. לשמירה במחשב אחר השתמשו ביצוא ויבוא.')); const row = el('div', undefined, 'homeactions'); row.append(button('מערכה חדשה', () => { screen = 'setup'; render(); }), button('יבוא שמירה', () => { const f = el('input'); f.type = 'file'; f.accept = '.json,application/json'; f.onchange = async () => { try {
     const file = f.files?.[0];
     if (!file)
         return;
@@ -255,7 +272,7 @@ function world(main: HTMLElement) {
                 scene.selectedUnit = selection;
             context.append(paragraph(`${selected?.name || ''} · ${selected?.hp}/${selected?.max} חיים · נזק ${selected?.damage} · טווח ${selected?.range} · סבב ${b.round} · ${power ? 'בחרו אויב ליכולת' : 'אויבים באדום. בחרו משבצת סמוכה או אויב בטווח הכחול'}`));
             const picks=el('div',undefined,'battle-picks');for (const u of b.units.filter(u => u.side === 0 && u.hp > 0))
-                picks.append(button(u.name, () => { selection = u.id; scene!.selectedUnit = u.id; scene!.draw(); contextDraw(); }, selection === u.id ? 'active' : ''));
+                {const pick=button(u.name, () => { if(!scene?.scene.isActive())return;selection = u.id; scene.selectedUnit = u.id; scene.draw(); contextDraw(); }, selection === u.id ? 'active battle-unit' : 'battle-unit');if(g().rulesRevision===2)pick.prepend(img(art(g().faction,u.kind))); picks.append(pick);}
             context.append(picks);if (selected && ability(g(), selected)&&!selected.used)
                 context.append(button(ability(g(), selected)!.name, () => { if (ability(g(), selected)!.range === 0) {
                     action({ kind: 'ability', unit: selected.id });
@@ -278,7 +295,7 @@ function world(main: HTMLElement) {
         }
         if(saveStatus.startsWith('השמירה נכשלה'))context.append(el('span',saveStatus,'travel-hint'));
         if(travelHint)context.append(el('span',travelHint,'travel-hint'));
-        {const row=el('div',undefined,'chips mapchips'),mv=el('span',undefined,'chip num mv');mv.ariaLabel='נקודות תנועה';mv.append(el('b','👣 '+a.ap+'/'+a.maxAp));const bar=el('i',undefined,'mvbar');bar.style.width=Math.round(100*a.ap/Math.max(1,a.maxAp))+'%';mv.append(bar);row.append(el('span',a.name,'chip'),mv,el('span','📅 '+g().day,'chip num'));context.append(row);}
+        {const command=el('div',undefined,'field-command'),portrait=fieldPortrait(g().faction), info=el('div',undefined,'field-command-info'),row=el('div',undefined,'chips mapchips'),mv=el('span',undefined,'chip num mv');mv.ariaLabel='נקודות תנועה';mv.append(el('b','👣 '+a.ap+'/'+a.maxAp));const bar=el('i',undefined,'mvbar');bar.style.width=Math.round(100*a.ap/Math.max(1,a.maxAp))+'%';mv.append(bar);row.append(mv,el('span','📅 '+g().day,'chip num'));info.append(el('strong',a.name),row);command.append(portrait,info);context.append(command);}
         if(g().rulesRevision===2){const terrain=terrainCatalog[g().terrain[g().pos]];context.append(el('small',terrain.name+' · '+(g().roads?.includes(g().pos)?'דרך סלולה':'קרקע טבעית')));}
         const at = g().sites.find(s => s.id === g().pos);
         if (at) {
@@ -428,18 +445,22 @@ function guide(main:HTMLElement){
 
 function campaignCity(main:HTMLElement){
  const {p,inner}=page(townNames[g().faction].center),town=g(),names=townNames[town.faction],atHome=town.pos===0;
+ p.classList.add('town-command');const board=el('div',undefined,'town-board'),district=el('section',undefined,'town-district'),quarters=el('section',undefined,'town-quarters');board.append(district,quarters);
  const week=Math.floor((town.day-1)/7)+1,dayOfWeek=((town.day-1)%7)+1;
  const status=el('div',undefined,'statusrow');status.append(el('span','שבוע '+N(week)+' · יום '+N(dayOfWeek),'chip'),el('span',town.builtDay===town.day?'בנייה להיום: בוצעה':'בנייה להיום: פנויה','chip'));inner.append(status);
  if(!atHome){const away=el('div',undefined,'reason');away.append(el('span','🏰 '+active(town).name+' מחוץ לבירה. גיוס ובנייה רק כשהגיבור בעיר. '));const other=town.heroes.find(h=>h.pos===0&&h.id!==town.activeHero);if(other)away.append(button('להפעיל את '+other.name,()=>action({kind:'selectHero',hero:other.id})));else away.append(button('למפה',()=>navigate('map')));inner.append(away);}
  const panorama=el('div',undefined,'panorama faction-'+town.faction),image=img('city-'+town.faction);image.alt='תוכנית העיר '+names.center;panorama.append(image);
- for(const key of ['center',...Object.keys(buildings),'silo']){const hit=button('',()=>{sheet={t:'bld',k:key};sheetQty=1;render();},'cityhit '+(key==='center'?'palace':'hit-'+key));const nm=key==='silo'?SILO_NAME:names[key],lvl=key==='center'?town.level:key==='silo'?(town.silo||0):town.buildings[key];hit.ariaLabel='פרטי '+nm;hit.append(el('span',lvl?String(lvl):'+','lvbadge'+(lvl?'':' new')));panorama.append(hit);}
- inner.append(panorama,el('h3','צבא '+active(town).name),slotsRow(town.army.filter(u=>u.hp>0),true));for(const oh of town.heroes.filter(x=>x.id!==town.activeHero&&x.pos===active(town).pos)){inner.append(el('h3','בעיר: '+oh.name),slotsRow(oh.army.filter(u=>u.hp>0)));}inner.append(el('h3','גיוס'));
- const strip=el('div',undefined,'ustrip');rosters[town.faction].forEach((_d,k)=>strip.append(unitTile(k,()=>{sheet={t:'unit',k};sheetQty=1;render();})));inner.append(strip);
+ for(const key of ['center',...Object.keys(buildings),'silo']){const hit=button('',()=>{sheet={t:'bld',k:key};sheetQty=1;render();},'cityhit '+(key==='center'?'palace':'hit-'+key));const nm=key==='silo'?SILO_NAME:names[key],lvl=key==='center'?town.level:key==='silo'?(town.silo||0):town.buildings[key];hit.ariaLabel='פרטי '+nm;hit.title=nm;hit.append(el('span',lvl?String(lvl):'+','lvbadge'+(lvl?'':' new')),el('span',nm,'town-hit-label'));panorama.append(hit);}
+ const recruitHeading=el('h3','גיוס','town-recruit-heading');recruitHeading.tabIndex=-1;
+ const legend=el('div',undefined,'town-legend');legend.append(el('span','בחרו מבנה לפרטים ולשדרוג'),button('למדור הגיוס',()=>{recruitHeading.focus({preventScroll:true});recruitHeading.scrollIntoView({block:'start'});},'town-jump'));
+ district.append(panorama,legend);
+ quarters.append(el('h3','צבא '+active(town).name),slotsRow(town.army.filter(u=>u.hp>0),true));for(const oh of town.heroes.filter(x=>x.id!==town.activeHero&&x.pos===active(town).pos)){quarters.append(el('h3','בעיר: '+oh.name),slotsRow(oh.army.filter(u=>u.hp>0)));}quarters.append(recruitHeading);
+ const strip=el('div',undefined,'ustrip');rosters[town.faction].forEach((_d,k)=>strip.append(unitTile(k,()=>{sheet={t:'unit',k};sheetQty=1;render();})));quarters.append(strip);inner.append(board);
  main.append(p);drawSheet();
 }
 function unlockedUnit(k:number){const t=g(),d=rosters[t.faction][k];return d.building==='center'||(t.buildings[d.building]||0)>=d.tier;}
 function unitTile(k:number,onTap:()=>void){const t=g(),d=rosters[t.faction][k],ok=unlockedUnit(k),b=el('button',undefined,'utile'+(ok?'':' locked'));b.type='button';b.onclick=onTap;b.ariaLabel=d.name;
- b.append(img(art(t.faction,k)),el('span',ok?String(t.recruitmentStock?.[k]||0):'🔒','badge'),el('small',d.name));const c=chips(d);c.classList.add('mini');b.append(c);b.dataset.recruitKind=String(k);return b;}
+ const badge=el('span',ok?String(t.recruitmentStock?.[k]||0):undefined,'badge');if(!ok){badge.append(glyph('lock'));badge.title='נעול';}b.append(img(art(t.faction,k)),badge,el('small',d.name));const c=chips(d);c.classList.add('mini');b.append(c);b.dataset.recruitKind=String(k);return b;}
 function slotsRow(army:Game['army'],isActiveCity=false){const row=el('div',undefined,'slots');if(isActiveCity)row.dataset.activeCityArmy='true';for(let i=0;i<6;i++){const u=army[i];if(!u){row.append(el('div','+','slot empty'));continue;}const b=el('button',undefined,'slot');b.type='button';b.ariaLabel=u.name;if(isActiveCity)b.dataset.unitId=u.id;b.onclick=()=>{sheet={t:'army',k:u.id};render();};b.append(img(art(u.faction||g().faction,u.kind)));const bar=el('span',undefined,'hpbar'),fill=el('i');fill.style.width=Math.max(4,Math.round(100*u.hp/u.max))+'%';bar.append(fill);b.append(bar);row.append(b);}return row;}
 function chips(c:any,have?:any){const w=el('span',undefined,'chips');for(const k of ['gold','ore','crystal']){const v=c[k]||0;if(!v)continue;const s=el('span',ICO[k]+' '+v,'chip num');if(have&&have[k]<v)s.classList.add('short');w.append(s);}return w;}
 function pulseRecruitment(newIds: Set<string>, kind: number, stockChanged: boolean, scrollTop: number) {
